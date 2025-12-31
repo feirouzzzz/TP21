@@ -1,0 +1,58 @@
+version: '3.9'
+
+services:
+
+  mysql:
+    image: mysql:8.1
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: clientservicedb
+    ports:
+      - "3306:3306" # Exposes MySQL to your host machine
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  eureka-server:
+    build:
+      context: ./eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: default
+
+  service-client:
+    build:
+      context: ./service-client
+    container_name: service-client
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql
+      - eureka-server
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/clientservicedb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+
+  service-car:
+    build:
+      context: ./service-car
+    container_name: service-car
+    ports:
+      - "8082:8082"
+    depends_on:
+      - mysql
+      - eureka-server
+      - service-client
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/carservicedb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+
+volumes:
+  mysql_data:
